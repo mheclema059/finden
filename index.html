@@ -59,6 +59,7 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
 .links button{background:none;text-decoration:underline;min-height:44px;padding:0 8px;font-weight:500}
 @media(prefers-reduced-motion:reduce){#arrow,.toast{transition:none}}
   [hidden]{display:none!important}
+  button.home{width:100%;margin-top:12px;min-height:64px;font-size:22px;font-weight:800;background:#16a34a;color:#fff;border-radius:18px}
   button.add{width:100%;margin-top:10px;padding:14px;border:2px dashed #ccc8c0;background:transparent;border-radius:16px;font-size:17px;font-weight:700;color:#ff5230}
 </style>
 </head>
@@ -99,11 +100,12 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
   <svg id="radar" viewBox="-100 -100 200 200" aria-label="Radar mit Gruppenmitgliedern"></svg>
   <p class="mute small center" id="compass-note" style="margin:0 0 6px"></p>
   <div class="stack" id="mem-list"></div>
+  <button class="home" id="b-home" hidden>🏠 Nach Hause</button>
   <div class="actions">
     <button id="b-meet">Treffpunkt</button>
     <button class="sos" id="b-lost">Ich hab mich verlaufen</button>
   </div>
-  <div class="links"><button id="b-invite">+ Person einladen</button><button id="b-rename">Name ändern</button><button id="b-leave">Gruppe verlassen</button></div>
+  <div class="links"><button id="b-invite">+ Person einladen</button><button id="b-sethome">🏠 Zuhause merken</button><button id="b-rename">Name ändern</button><button id="b-leave">Gruppe verlassen</button></div>
 </section>
 
 <!-- Navigation -->
@@ -131,6 +133,11 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
   <h2 style="font-size:24px;margin:0 0 8px">Gruppe rufen?</h2>
   <p class="mute">Alle bekommen eine Meldung und einen Pfeil zu dir. Bleib am besten stehen.</p>
   <div class="stack"><button class="pri" id="m-lost-ok">Ja, alle rufen</button><button id="m-lost-no">Abbrechen</button></div>
+</div></div>
+<div class="modal" id="m-home"><div>
+  <h2 style="font-size:24px;margin:0 0 8px">Hier ist Zuhause?</h2>
+  <p class="mute">Dein Standort jetzt wird als Zuhause gespeichert, zum Beispiel Ferienwohnung, Zelt oder Hotel. Alle in der Gruppe bekommen dann den Knopf „Nach Hause“.</p>
+  <div class="stack"><button class="pri" id="m-home-ok">Ja, hier ist Zuhause</button><button id="m-home-no">Abbrechen</button></div>
 </div></div>
 <div class="modal" id="m-name"><div>
   <h2 style="font-size:24px;margin:0 0 8px">Name ändern</h2>

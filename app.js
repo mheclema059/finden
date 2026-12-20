@@ -52,6 +52,14 @@ function members() {
 const others = () => members().filter(m => m.uid !== S.uid);
 const hasPos = m => m && typeof m.lat === 'number' && typeof m.lng === 'number';
 const myself = () => members().find(m => m.uid === S.uid);
+// Zuhause: der zuletzt gesetzte Ort in der Gruppe, sonst der auf diesem Handy gemerkte
+function homePos() {
+  let h = null;
+  members().forEach(m => { const x = m.home; if (x && typeof x.lat === 'number' && (!h || (x.t || 0) > (h.t || 0))) h = x; });
+  if (h) { const j = JSON.stringify({ lat: h.lat, lng: h.lng, t: h.t }); if (store.get('finden-home') !== j) store.set('finden-home', j); }
+  else { try { h = JSON.parse(store.get('finden-home') || 'null'); } catch (e) {} }
+  return h && typeof h.lat === 'number' ? Object.assign({ name: 'Zuhause' }, h) : null;
+}
 
 // Mehrere verlaufen sich: Jeder Verlaufene bekommt zuerst den nächsten freien Helfer,
 // übrige Helfer gehen zum Verlaufenen, der ihnen am nächsten ist. Alle Handys rechnen gleich.
@@ -236,6 +244,8 @@ function renderRadar() {
   s += `<text x="${(Math.sin(n) * 96).toFixed(1)}" y="${(-Math.cos(n) * 96 + 3).toFixed(1)}" font-size="9" font-weight="800" text-anchor="middle" fill="var(--acc)">N</text>`;
   const mt = S.group.meet;
   if (me && mt) { const r = Math.min(90, dist(me, mt) / range * 90), a = norm(bearing(me, mt) - h) * Math.PI / 180; s += `<g transform="translate(${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)})"><rect x="-6" y="-6" width="12" height="12" rx="2" fill="var(--ink)" transform="rotate(45)"/><text y="18" font-size="8" text-anchor="middle" fill="var(--ink)">Treffpunkt</text></g>`; }
+  const hm = homePos();
+  if (me && hm) { const r = Math.min(90, dist(me, hm) / range * 90), a = norm(bearing(me, hm) - h) * Math.PI / 180; s += `<g transform="translate(${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)})"><text y="5" font-size="15" text-anchor="middle">🏠</text></g>`; }
   vis.filter(v => v.ok).forEach(({ m, d, rel, old }) => {
     const r = Math.min(90, d / range * 90), a = rel * Math.PI / 180;
     s += `<g class="pin" data-uid="${esc(m.uid)}" style="cursor:pointer" opacity="${old ? .5 : 1}" transform="translate(${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)})">${m.lost ? '<circle r="13" fill="#ef4444" fill-opacity=".3"/>' : ''}<circle r="8" fill="${m.color}" stroke="var(--bg)" stroke-width="2.5"/><text y="3" font-size="8" text-anchor="middle" fill="#fff" font-weight="800">${esc((m.name || '?')[0])}</text><text y="19" font-size="8" text-anchor="middle" fill="var(--ink)">${esc(m.name || '')}</text></g>`;
@@ -262,26 +272,34 @@ function renderRadar() {
   const meLost = myself() && myself().lost;
   $('b-lost').textContent = meLost ? 'Ich bin wieder da' : 'Ich hab mich verlaufen';
   $('b-meet').textContent = mt ? 'Zum Treffpunkt' : 'Treffpunkt';
+  $('b-home').hidden = !hm;
+  if (hm && me) $('b-home').textContent = '🏠 Nach Hause · ' + fmt(dist(me, hm));
+  else if (hm) $('b-home').textContent = '🏠 Nach Hause';
+  $('b-sethome').textContent = hm ? '🏠 Zuhause ändern' : '🏠 Zuhause merken';
 }
 
 function targetPos() {
   if (!S.target) return null;
   if (S.target.type === 'meet') return S.group.meet || null;
+  if (S.target.type === 'home') return homePos();
   return members().find(m => m.uid === S.target.uid) || null;
 }
 function renderNav() {
   const t = targetPos(), me = S.me;
   if (!t) { show('s-radar'); return; }
-  const isMeet = S.target.type === 'meet';
-  $('t-to').textContent = isMeet ? 'Unterwegs zum Treffpunkt' : 'Unterwegs zu ' + (t.name || '?') + (t.t && Date.now() - t.t > STALE ? ' (zuletzt gesehen ' + ago(t.t) + ')' : '');
-  $('b-ring').style.display = isMeet ? 'none' : '';
+  const isMeet = S.target.type === 'meet', isHome = S.target.type === 'home';
+  $('t-to').textContent = isMeet ? 'Unterwegs zum Treffpunkt' : isHome ? 'Unterwegs nach Hause 🏠' : 'Unterwegs zu ' + (t.name || '?') + (t.t && Date.now() - t.t > STALE ? ' (zuletzt gesehen ' + ago(t.t) + ')' : '');
+  $('b-ring').style.display = isMeet || isHome ? 'none' : '';
   $('b-stopmeet').style.display = isMeet ? '' : 'none';
   if (!me || !hasPos(t)) { $('t-dist').textContent = '–'; $('t-instr').textContent = 'Standort wird gesucht …'; return; }
   const d = dist(me, t), rel = norm(bearing(me, t) - (S.heading || 0));
   $('t-dist').textContent = fmt(d);
   $('arrow').style.transform = `rotate(${rel}deg)`;
   $('t-instr').textContent = d < NEAR ? 'Du bist ganz nah. Schau dich um!' : S.headingSrc ? instr(rel) : 'Pfeil zeigt nach Norden ausgerichtet';
-  if (d < NEAR) info(isMeet ? 'Am Treffpunkt!' : 'Fast da!', isMeet ? 'Warte hier auf die anderen.' : `${t.name} ist weniger als ${NEAR} m entfernt. Schau dich um oder lass das Handy klingeln.`, 'near-' + (isMeet ? 'meet' + S.group.meet.t : t.uid));
+  if (d < NEAR) {
+    if (isHome) info('Du bist zu Hause!', 'Gut angekommen. 🏠', 'near-home' + (t.t || ''));
+    else info(isMeet ? 'Am Treffpunkt!' : 'Fast da!', isMeet ? 'Warte hier auf die anderen.' : `${t.name} ist weniger als ${NEAR} m entfernt. Schau dich um oder lass das Handy klingeln.`, 'near-' + (isMeet ? 'meet' + S.group.meet.t : t.uid));
+  }
 }
 
 function goTarget(t) { S.target = t; S.infoShown = ''; show('s-nav'); }
@@ -298,8 +316,19 @@ $('b-maps').onclick = () => {
   const t = targetPos();
   if (!t || !hasPos(t)) { toast('Noch kein Standort bekannt.'); return; }
   const url = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + t.lat.toFixed(6) + ',' + t.lng.toFixed(6);
-  if (S.target && S.target.type !== 'meet') toast('Maps zeigt, wo ' + (t.name || 'die Person') + ' gerade ist. Bewegt sich jemand, öffne es neu.');
+  if (S.target && S.target.type === 'member') toast('Maps zeigt, wo ' + (t.name || 'die Person') + ' gerade ist. Bewegt sich jemand, öffne es neu.');
   window.open(url, '_blank');
+};
+$('b-home').onclick = () => goTarget({ type: 'home' });
+$('b-sethome').onclick = () => $('m-home').classList.add('on');
+$('m-home-no').onclick = () => $('m-home').classList.remove('on');
+$('m-home-ok').onclick = () => {
+  $('m-home').classList.remove('on');
+  if (!S.me) { toast('Dein Standort wird noch gesucht. Versuch es gleich nochmal.'); return; }
+  const home = { lat: +S.me.lat.toFixed(6), lng: +S.me.lng.toFixed(6), t: Date.now() };
+  store.set('finden-home', JSON.stringify(home));
+  B.setMember(S.code, S.uid, { home }).catch(() => {});
+  toast('Zuhause gemerkt. Alle sehen jetzt „Nach Hause“.'); buzz(60); render();
 };
 $('b-go').onclick = () => show('s-radar');
 $('b-add').onclick = async () => {
