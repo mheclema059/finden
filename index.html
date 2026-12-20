@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finden</title>
+<meta name="description" content="Finden: Gruppe gründen und euch zu Fuß wiederfinden.">
+<meta name="theme-color" content="#ff4f2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101114);--ink:light-dark(#141414,#f3f3f3);--mute:light-dark(#5b5b5b,#a9a9ad);
+--card:light-dark(#f3f2ef,#1c1d22);--line:light-dark(#e2e0db,#2c2d33);--acc:#ff4f2e;--warn:#ffb020}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 18px;font-weight:600;background:var(--card)}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#fff}
+.wa{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:#25d366;color:#0b2e17;font-weight:700;text-decoration:none;padding:0 14px}
+.scr{display:none;height:100%;flex-direction:column;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 18px calc(16px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto}
+.scr.on{display:flex}
+h1{font-size:40px;line-height:1.05;margin:0 0 8px;font-weight:800}
+.mute{color:var(--mute)}.small{font-size:14px}.center{text-align:center}
+label{font-weight:600;display:block;margin:16px 0 6px}
+input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.stack{display:flex;flex-direction:column;gap:10px}
+.code{font-size:44px;font-weight:800;letter-spacing:4px;text-align:center;margin:4px 0}
+#qr{display:block;margin:6px auto;background:#fff;border-radius:12px;padding:8px;width:170px;height:170px}
+.mem{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--card);border-radius:16px}
+.dot{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800}
+.mem .n{font-weight:600}.mem .grow{flex:1}.mem button{min-height:44px;padding:0 14px}
+.mem.old{opacity:.6}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.pill{font-size:14px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--card);white-space:nowrap}
+.pill.bad{background:var(--warn);color:#141414}
+#radar{width:100%;max-width:330px;aspect-ratio:1;display:block;margin:4px auto}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.sos{background:#141414;color:#fff}
+@media(prefers-color-scheme:dark){.sos{background:#f3f3f3;color:#141414}}
+.arrowbox{flex:1;display:flex;align-items:center;justify-content:center;min-height:220px}
+#arrow{width:min(250px,68vw);transition:transform .2s ease-out}
+.dist{font-size:64px;font-weight:800;line-height:1;text-align:center}
+.instr{font-size:22px;font-weight:600;text-align:center;margin:10px 0 4px}
+.banner{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:500px;margin:0 auto;background:#141414;color:#fff;border-radius:18px;padding:14px;display:none;gap:10px;align-items:center;z-index:5;box-shadow:0 10px 30px #0006}
+.banner.on{display:flex}.banner .grow{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#141414;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:9}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:24px;z-index:8}
+.modal.on{display:flex}
+.modal>div{background:var(--bg);border-radius:24px;padding:24px;width:100%;max-width:360px;text-align:center}
+.note{background:var(--warn);color:#141414;border-radius:14px;padding:10px 14px;font-size:15px;margin:6px 0}
+.links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.links button{background:none;text-decoration:underline;min-height:44px;padding:0 8px;font-weight:500}
+@media(prefers-reduced-motion:reduce){#arrow,.toast{transition:none}}
+</style>
+</head>
+<body>
+<!-- Start -->
+<section class="scr on" id="s-start">
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;min-height:180px"><img src="icons/icon.svg" width="160" height="160" alt="" style="border-radius:50%"></div>
+  <h1>Finden</h1>
+  <p class="mute" style="margin:0">Zu Fuß unterwegs und die Gruppe verloren? Einfach dem Pfeil zueinander folgen.</p>
+  <label for="in-name">Dein Name</label>
+  <input type="text" id="in-name" maxlength="16" placeholder="z. B. Mattes" autocomplete="nickname">
+  <div class="stack" style="margin-top:14px">
+    <button class="pri" id="b-create">Neue Gruppe gründen</button>
+    <div class="row"><input type="text" id="in-code" maxlength="6" placeholder="Gruppencode" aria-label="Gruppencode" style="text-transform:uppercase"><button id="b-join" style="flex:0 0 auto">Beitreten</button></div>
+  </div>
+  <p class="mute small" style="margin-top:12px">Kein Konto nötig. Dein Standort wird nur an deine Gruppe geschickt und nur, solange die App offen ist.</p>
+  <p class="note" id="setup-note" style="display:none"></p>
+</section>
+
+<!-- Einladen -->
+<section class="scr" id="s-lobby">
+  <p class="mute center" style="margin:0">Gruppencode</p>
+  <div class="code" id="t-code">------</div>
+  <div id="qr" aria-label="QR-Code zum Beitreten"></div>
+  <p class="mute small center" style="margin:0 0 10px">Die anderen scannen den QR-Code mit der Handy-Kamera oder tippen den Code ein. Bis zu 8 Personen.</p>
+  <div class="row" style="margin-bottom:12px"><a class="wa" id="b-wa" href="#" target="_blank" rel="noopener">Per WhatsApp teilen</a><button id="b-copy" style="flex:0 0 auto">Link kopieren</button></div>
+  <div class="stack" id="lobby-list"></div>
+  <div style="flex:1;min-height:12px"></div>
+  <button class="pri" id="b-go">Weiter zum Radar</button>
+</section>
+
+<!-- Radar -->
+<section class="scr" id="s-radar">
+  <div class="top"><strong id="t-group" style="font-size:20px">Gruppe</strong><span class="pill" id="net">Verbinde …</span></div>
+  <p class="note" id="gps-note" style="display:none"></p>
+  <svg id="radar" viewBox="-100 -100 200 200" aria-label="Radar mit Gruppenmitgliedern"></svg>
+  <p class="mute small center" id="compass-note" style="margin:0 0 6px"></p>
+  <div class="stack" id="mem-list"></div>
+  <div class="actions">
+    <button id="b-meet">Treffpunkt</button>
+    <button class="sos" id="b-lost">Ich hab mich verlaufen</button>
+  </div>
+  <div class="links"><button id="b-invite">Einladen</button><button id="b-rename">Name ändern</button><button id="b-leave">Gruppe verlassen</button></div>
+</section>
+
+<!-- Navigation -->
+<section class="scr" id="s-nav">
+  <div class="top"><button id="b-back">‹ Radar</button><span class="pill" id="net2"></span></div>
+  <p class="mute center" style="margin:6px 0 0" id="t-to"></p>
+  <div class="arrowbox">
+    <svg id="arrow" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="96" fill="var(--card)"/>
+      <path d="M100 18 L150 150 L100 122 L50 150 Z" fill="var(--acc)"/>
+      <path d="M100 18 L100 122 L50 150 Z" fill="#000" fill-opacity=".12"/>
+    </svg>
+  </div>
+  <div class="dist" id="t-dist">–</div>
+  <div class="instr" id="t-instr"></div>
+  <p class="mute small center" style="margin:0 0 12px" id="t-hint">Der Pfeil zeigt in Luftlinie. Folge Wegen und achte auf den Verkehr.</p>
+  <div class="row"><button id="b-ring">Handy klingeln lassen</button><button id="b-stopmeet" style="display:none">Treffpunkt aufheben</button></div>
+</section>
+
+<div class="banner" id="banner"><div class="grow"><strong id="ban-t"></strong><div class="small" style="opacity:.8" id="ban-s"></div></div><button class="pri" id="ban-go">Hin</button><button id="ban-x" aria-label="Schließen" style="background:#333;color:#fff">✕</button></div>
+<div class="toast" id="toast" role="status"></div>
+
+<div class="modal" id="m-lost"><div>
+  <h2 style="font-size:24px;margin:0 0 8px">Gruppe rufen?</h2>
+  <p class="mute">Alle bekommen eine Meldung und einen Pfeil zu dir. Bleib am besten stehen.</p>
+  <div class="stack"><button class="pri" id="m-lost-ok">Ja, alle rufen</button><button id="m-lost-no">Abbrechen</button></div>
+</div></div>
+<div class="modal" id="m-name"><div>
+  <h2 style="font-size:24px;margin:0 0 8px">Name ändern</h2>
+  <input type="text" id="in-rename" maxlength="16" aria-label="Neuer Name">
+  <div class="stack" style="margin-top:14px"><button class="pri" id="m-name-ok">Speichern</button><button id="m-name-no">Abbrechen</button></div>
+</div></div>
+<div class="modal" id="m-info"><div>
+  <div style="font-size:64px;line-height:1" aria-hidden="true">✓</div>
+  <h2 style="font-size:26px;margin:8px 0" id="info-t"></h2>
+  <p class="mute" id="info-p"></p>
+  <button class="pri" id="m-info-ok" style="width:100%">OK</button>
+</div></div>
+
+<script src="config.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-database-compat.js"></script>
+<script src="backend.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

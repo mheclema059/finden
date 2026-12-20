@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "groups": {
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-Z0-9]{6}$/)",
+        "created": { ".write": "auth != null && !data.exists() && $code.matches(/^[A-Z0-9]{6}$/)" },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && (auth.uid === $uid || data.child('t').val() < now - 86400000)",
+            ".validate": "root.child('groups/' + $code + '/created').exists() && (!newData.exists() || newData.child('name').isString() && newData.child('name').val().length <= 16)"
+          }
+        },
+        "meet": { ".write": "auth != null && root.child('groups/' + $code + '/members/' + auth.uid).exists()" },
+        "pings": { "$to": { ".write": "auth != null && root.child('groups/' + $code + '/members/' + auth.uid).exists()" } }
+      }
+    }
+  }
+}
