@@ -1,5 +1,5 @@
 // Hält die App-Dateien bereit, damit sie auch bei schlechtem Netz startet.
-const CACHE = 'finden-v2';
+const CACHE = 'finden-v3';
 const FILES = ['./', 'index.html', 'app.js', 'backend.js', 'config.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/qrcode.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-database-compat.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

@@ -294,6 +294,13 @@ $('b-join').onclick = () => {
   enter(c, false);
 };
 $('in-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('b-join').click(); });
+$('b-maps').onclick = () => {
+  const t = targetPos();
+  if (!t || !hasPos(t)) { toast('Noch kein Standort bekannt.'); return; }
+  const url = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + t.lat.toFixed(6) + ',' + t.lng.toFixed(6);
+  if (S.target && S.target.type !== 'meet') toast('Maps zeigt, wo ' + (t.name || 'die Person') + ' gerade ist. Bewegt sich jemand, öffne es neu.');
+  window.open(url, '_blank');
+};
 $('b-go').onclick = () => show('s-radar');
 $('b-add').onclick = async () => {
   if (navigator.share) { try { await navigator.share({ title: 'Finden', text: inviteText() }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
