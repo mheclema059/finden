@@ -219,6 +219,7 @@ function renderLobby() {
   const ms = members();
   $('lobby-list').innerHTML = ms.map(m => `<div class="mem"><span class="dot" style="background:${m.color}">${esc((m.name || '?')[0])}</span><span class="grow n">${esc(m.name || '?')}${m.uid === S.uid ? ' (du)' : ''}</span><span class="mute small">${m.uid === S.uid ? '' : 'ist dabei'}</span></div>`).join('')
     + `<p class="mute small center" style="margin:4px 0 0">${ms.length} von ${MAX} Personen dabei${ms.length < 2 ? '. Warte auf die anderen …' : ''}</p>`;
+  $('b-add').hidden = ms.length >= MAX;
 }
 
 function renderRadar() {
@@ -294,6 +295,10 @@ $('b-join').onclick = () => {
 };
 $('in-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('b-join').click(); });
 $('b-go').onclick = () => show('s-radar');
+$('b-add').onclick = async () => {
+  if (navigator.share) { try { await navigator.share({ title: 'Finden', text: inviteText() }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  window.open($('b-wa').href, '_blank');
+};
 $('b-invite').onclick = () => { drawInvite(); show('s-lobby'); };
 $('b-copy').onclick = async () => { try { await navigator.clipboard.writeText(inviteText()); toast('Einladung kopiert. In jeder App einfügen.'); } catch (e) { toast('Code: ' + S.code); } };
 $('radar').addEventListener('click', e => { const g = e.target.closest('.pin'); if (g) goTarget({ type: 'member', uid: g.dataset.uid }); });

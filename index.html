@@ -58,6 +58,8 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
 .links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .links button{background:none;text-decoration:underline;min-height:44px;padding:0 8px;font-weight:500}
 @media(prefers-reduced-motion:reduce){#arrow,.toast{transition:none}}
+  [hidden]{display:none!important}
+  button.add{width:100%;margin-top:10px;padding:14px;border:2px dashed #ccc8c0;background:transparent;border-radius:16px;font-size:17px;font-weight:700;color:#ff5230}
 </style>
 </head>
 <body>
@@ -73,6 +75,7 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
     <div class="row"><input type="text" id="in-code" maxlength="6" placeholder="Gruppencode" aria-label="Gruppencode" style="text-transform:uppercase"><button id="b-join" style="flex:0 0 auto">Beitreten</button></div>
   </div>
   <p class="mute small" style="margin-top:12px">Kein Konto nötig. Dein Standort wird nur an deine Gruppe geschickt und nur, solange die App offen ist.</p>
+  <p class="mute small" style="margin-top:8px;opacity:.7">© 2026 mheclema059 · Alle Rechte vorbehalten</p>
   <p class="note" id="setup-note" style="display:none"></p>
 </section>
 
@@ -84,6 +87,7 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
   <p class="mute small center" style="margin:0 0 10px">Die anderen scannen den QR-Code mit der Handy-Kamera oder tippen den Code ein. Bis zu 8 Personen.</p>
   <div class="row" style="margin-bottom:12px"><a class="wa" id="b-wa" href="#" target="_blank" rel="noopener">Per WhatsApp teilen</a><button id="b-copy" style="flex:0 0 auto">Link kopieren</button></div>
   <div class="stack" id="lobby-list"></div>
+  <button class="add" id="b-add">+ Person einladen</button>
   <div style="flex:1;min-height:12px"></div>
   <button class="pri" id="b-go">Weiter zum Radar</button>
 </section>
@@ -99,7 +103,7 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
     <button id="b-meet">Treffpunkt</button>
     <button class="sos" id="b-lost">Ich hab mich verlaufen</button>
   </div>
-  <div class="links"><button id="b-invite">Einladen</button><button id="b-rename">Name ändern</button><button id="b-leave">Gruppe verlassen</button></div>
+  <div class="links"><button id="b-invite">+ Person einladen</button><button id="b-rename">Name ändern</button><button id="b-leave">Gruppe verlassen</button></div>
 </section>
 
 <!-- Navigation -->

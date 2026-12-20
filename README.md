@@ -7,3 +7,7 @@ Web-App, mit der sich eine kleine Gruppe (bis 8 Personen) zu Fuß wiederfindet: 
 - Standort wird nur geteilt, solange die App offen ist.
 
 Zum Testen ohne Firebase: `index.html?backend=local&pos=50.85,4.35&heading=0`.
+
+## Rechte
+
+© 2026 mheclema059. Alle Rechte vorbehalten. Siehe [LICENSE](LICENSE).
