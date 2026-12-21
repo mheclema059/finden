@@ -284,6 +284,74 @@ function targetPos() {
   if (S.target.type === 'home') return homePos();
   return members().find(m => m.uid === S.target.uid) || null;
 }
+// ---------- Karte mit Fußweg ----------
+const ROUTER = 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/';
+const MAP = { m: null, me: null, goal: null, goalKey: '', others: {}, line: null, fitKey: '', route: null, from: null, to: null, at: 0, busy: false };
+S.view = store.get('finden-view') === 'map' ? 'map' : 'arrow';
+function setView(v) {
+  S.view = v; store.set('finden-view', v);
+  $('v-arrow').classList.toggle('on', v === 'arrow'); $('v-map').classList.toggle('on', v === 'map');
+  $('mapbox').hidden = v !== 'map'; $('s-nav').classList.toggle('s-map', v === 'map');
+  if (v === 'map') { initMap(); MAP.fitKey = ''; setTimeout(() => { MAP.m && MAP.m.invalidateSize(); renderNav(); }, 50); }
+  renderNav();
+}
+function initMap() {
+  if (MAP.m || typeof L === 'undefined') return;
+  MAP.m = L.map('map', { zoomControl: false, attributionControl: true });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(MAP.m);
+  MAP.m.attributionControl.setPrefix(false);
+}
+const dot = (color, txt, size) => L.divIcon({ className: '', html: `<div class="mk" style="width:${size}px;height:${size}px;background:${color}">${esc(txt)}</div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+function needRoute(me, t) {
+  if (MAP.busy || Date.now() - MAP.at < 8000) return false;
+  if (!MAP.route) return Date.now() - MAP.at > 8000 || !MAP.at;
+  return dist(me, MAP.from) > 25 || dist(t, MAP.to) > 25;
+}
+async function fetchRoute(me, t) {
+  MAP.busy = true; MAP.at = Date.now();
+  const from = { lat: me.lat, lng: me.lng }, to = { lat: t.lat, lng: t.lng };
+  try {
+    const r = await fetch(`${ROUTER}${from.lng.toFixed(6)},${from.lat.toFixed(6)};${to.lng.toFixed(6)},${to.lat.toFixed(6)}?overview=full&geometries=geojson`);
+    const j = await r.json();
+    const rt = j && j.routes && j.routes[0];
+    if (!rt) throw new Error('keine Route');
+    MAP.route = { pts: rt.geometry.coordinates.map(c => [c[1], c[0]]), d: rt.distance, s: rt.distance / 1.2 };
+  } catch (e) { MAP.route = { pts: null }; }
+  MAP.from = from; MAP.to = to; MAP.busy = false;
+  if (S.screen === 's-nav' && S.view === 'map') renderNav();
+}
+function renderMap(t, me, key) {
+  initMap(); if (!MAP.m) { $('t-instr').textContent = 'Karte konnte nicht geladen werden.'; return; }
+  const goalIcon = S.target.type === 'home' ? '🏠' : S.target.type === 'meet' ? '📍' : null;
+  const gk = key + (goalIcon || t.color);
+  if (MAP.goalKey !== gk) {
+    MAP.goal && MAP.goal.remove(); MAP.goalKey = gk;
+    MAP.goal = L.marker([t.lat, t.lng], { icon: goalIcon ? L.divIcon({ className: '', html: `<div class="mk-goal">${goalIcon}</div>`, iconSize: [30, 30], iconAnchor: [15, 28] }) : dot(t.color || '#ef4444', (t.name || '?')[0], 34), zIndexOffset: 500 }).addTo(MAP.m);
+    MAP.route = null; MAP.at = 0; MAP.line && MAP.line.remove(); MAP.line = null;
+  } else MAP.goal.setLatLng([t.lat, t.lng]);
+  // die anderen klein dazu
+  const seen = {};
+  others().filter(hasPos).forEach(m => {
+    if (S.target.type === 'member' && m.uid === S.target.uid) return;
+    seen[m.uid] = 1;
+    if (!MAP.others[m.uid]) MAP.others[m.uid] = L.marker([m.lat, m.lng], { icon: dot(m.color, (m.name || '?')[0], 24), opacity: .85 }).addTo(MAP.m);
+    else MAP.others[m.uid].setLatLng([m.lat, m.lng]);
+  });
+  Object.keys(MAP.others).forEach(u => { if (!seen[u]) { MAP.others[u].remove(); delete MAP.others[u]; } });
+  if (!me) { $('t-instr').textContent = 'Dein Standort wird gesucht …'; return; }
+  if (!MAP.me) MAP.me = L.marker([me.lat, me.lng], { icon: dot('#2f6bff', '', 22), zIndexOffset: 1000 }).addTo(MAP.m); else MAP.me.setLatLng([me.lat, me.lng]);
+  if (needRoute(me, t)) fetchRoute(me, t);
+  const r = MAP.route, pts = r && r.pts ? [[me.lat, me.lng], ...r.pts] : [[me.lat, me.lng], [t.lat, t.lng]];
+  if (!MAP.line) MAP.line = L.polyline(pts, { color: '#2f6bff', weight: 6, opacity: .85 }).addTo(MAP.m);
+  else MAP.line.setLatLngs(pts);
+  MAP.line.setStyle({ dashArray: r && r.pts ? null : '8 10' });
+  if (MAP.fitKey !== gk) { MAP.fitKey = gk; MAP.m.fitBounds(L.latLngBounds([[me.lat, me.lng], [t.lat, t.lng]]).pad(0.3), { maxZoom: 18 }); }
+  const d = dist(me, t);
+  $('t-instr').textContent = d < NEAR ? 'Du bist ganz nah. Schau dich um!'
+    : r && r.pts ? `Fußweg ${fmt(r.d)} · ca. ${Math.max(1, Math.round(r.s / 60))} Min.`
+    : r ? `Luftlinie ${fmt(d)} · kein Fußweg gefunden` : `Luftlinie ${fmt(d)} · Weg wird gesucht …`;
+}
+
 function renderNav() {
   const t = targetPos(), me = S.me;
   if (!t) { show('s-radar'); return; }
@@ -295,14 +363,16 @@ function renderNav() {
   const d = dist(me, t), rel = norm(bearing(me, t) - (S.heading || 0));
   $('t-dist').textContent = fmt(d);
   $('arrow').style.transform = `rotate(${rel}deg)`;
-  $('t-instr').textContent = d < NEAR ? 'Du bist ganz nah. Schau dich um!' : S.headingSrc ? instr(rel) : 'Pfeil zeigt nach Norden ausgerichtet';
+  if (S.view === 'map') renderMap(t, me, S.target.type + (S.target.uid || ''));
+  else $('t-instr').textContent = d < NEAR ? 'Du bist ganz nah. Schau dich um!' : S.headingSrc ? instr(rel) : 'Pfeil zeigt nach Norden ausgerichtet';
+  $('t-hint').textContent = S.view === 'map' ? 'Fußweg: OpenStreetMap. Achte auf den Verkehr.' : 'Der Pfeil zeigt in Luftlinie. Folge Wegen und achte auf den Verkehr.';
   if (d < NEAR) {
     if (isHome) info('Du bist zu Hause!', 'Gut angekommen. 🏠', 'near-home' + (t.t || ''));
     else info(isMeet ? 'Am Treffpunkt!' : 'Fast da!', isMeet ? 'Warte hier auf die anderen.' : `${t.name} ist weniger als ${NEAR} m entfernt. Schau dich um oder lass das Handy klingeln.`, 'near-' + (isMeet ? 'meet' + S.group.meet.t : t.uid));
   }
 }
 
-function goTarget(t) { S.target = t; S.infoShown = ''; show('s-nav'); }
+function goTarget(t) { S.target = t; S.infoShown = ''; show('s-nav'); setView(S.view); }
 
 // ---------- Knöpfe ----------
 $('b-create').onclick = () => enter(newCode(), true);
@@ -319,6 +389,8 @@ $('b-maps').onclick = () => {
   if (S.target && S.target.type === 'member') toast('Maps zeigt, wo ' + (t.name || 'die Person') + ' gerade ist. Bewegt sich jemand, öffne es neu.');
   window.open(url, '_blank');
 };
+$('v-arrow').onclick = () => setView('arrow');
+$('v-map').onclick = () => setView('map');
 $('b-home').onclick = () => goTarget({ type: 'home' });
 $('b-sethome').onclick = () => $('m-home').classList.add('on');
 $('m-home-no').onclick = () => $('m-home').classList.remove('on');

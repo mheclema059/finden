@@ -6,6 +6,7 @@
 <title>Finden</title>
 <meta name="description" content="Finden: Gruppe gründen und euch zu Fuß wiederfinden.">
 <meta name="theme-color" content="#16a34a">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/f-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/f-192.png">
@@ -59,6 +60,14 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
 .links button{background:none;text-decoration:underline;min-height:44px;padding:0 8px;font-weight:500}
 @media(prefers-reduced-motion:reduce){#arrow,.toast{transition:none}}
   [hidden]{display:none!important}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:14px;padding:4px;margin:10px 0 4px}
+  .seg button{min-height:46px;border-radius:10px;background:transparent;font-size:18px;font-weight:700}
+  .seg button.on{background:var(--ink);color:var(--bg)}
+  #mapbox{flex:1;min-height:300px;margin:6px 0;border-radius:18px;overflow:hidden;position:relative}
+  #map{position:absolute;inset:0}
+  .mk{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .mk-goal{font-size:26px;line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .s-map .arrowbox,.s-map #t-dist{display:none}
   button.home{width:100%;margin-top:12px;min-height:64px;font-size:22px;font-weight:800;background:#16a34a;color:#fff;border-radius:18px}
   button.add{width:100%;margin-top:10px;padding:14px;border:2px dashed #ccc8c0;background:transparent;border-radius:16px;font-size:17px;font-weight:700;color:#ff5230}
 </style>
@@ -112,6 +121,8 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
 <section class="scr" id="s-nav">
   <div class="top"><button id="b-back">‹ Radar</button><span class="pill" id="net2"></span></div>
   <p class="mute center" style="margin:6px 0 0" id="t-to"></p>
+  <div class="seg" role="tablist"><button id="v-arrow" class="on" role="tab">➤ Pfeil</button><button id="v-map" role="tab">🗺️ Karte</button></div>
+  <div id="mapbox" hidden><div id="map"></div></div>
   <div class="arrowbox">
     <svg id="arrow" viewBox="0 0 200 200" aria-hidden="true">
       <circle cx="100" cy="100" r="96" fill="var(--card)"/>
@@ -156,6 +167,7 @@ input[type=text]{width:100%;min-height:52px;border-radius:14px;border:2px solid 
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-database-compat.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script src="backend.js"></script>
 <script src="app.js"></script>
 </body>
